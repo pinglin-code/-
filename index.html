@@ -66,7 +66,7 @@ h1{font-weight:900;font-size:32px;line-height:1.12;margin:0;letter-spacing:.06em
 .pr,.tm,.box{border-left:1px solid var(--line-soft)}
 .pr,.tm{display:grid;place-items:center;font-weight:500;text-align:center}
 .pr{font-size:16px}
-.tm{font-size:14px}
+.tm{font-size:14px;line-height:1.25}
 .box{position:relative}
 .box svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .box path{fill:none;stroke:var(--pen);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0}
@@ -225,10 +225,13 @@ details.plain textarea{display:block;width:100%;min-height:240px;font:400 15px/1
 
 <script>
 /* ===== 設定：把 Google 接收程式部署後的「網頁應用程式網址」（結尾 /exec）貼在下面的引號裡 ===== */
-const ENDPOINT = 'https://script.google.com/macros/s/AKfycbx39xXXpqvUx5s9BEuFqcvydvg2VnKkrVQau7c_0ts5kiHrKU2CxO7lfGH4OVxd9RRu/exec';
+const ENDPOINT = '';
 /* ============================================================================================== */
 
 const MENU=[
+ {cat:'熱門首選',note:'來坪林一定要看看茶吧！',items:[
+  {id:'guide',n:'主題導覽',p:250,m:60,mx:120,by:'',d:'老街導覽｜挖掘坪林老街的特色美食與感受豐富的茶鄉歷史，品味茶鄉在地風情。生態導覽｜走入坪林的茶山步道，看見茶園與溪谷交織的景致，在悠緩步調中體驗坪林茶山的生態之美。以老街導覽為主，若想選擇生態導覽可在「特別需求」列出。'},
+  {id:'garden',n:'茶園體驗',p:450,m:120,mx:150,by:'',d:'走進茶園：由在地茶農導覽，了解茶的種植與環境特色。採茶體驗：親手體驗採茶技巧，感受葉片新鮮香氣。手作製茶課：學習簡易製茶步驟，體驗傳統製茶的節奏。茶香品茗時光：品嚐山氣入喉的回甘。內容需依季節氣候調整，依團體風格配合相對應的茶園農家。'}]},
  {cat:'吃',note:'動手把茶做成點心',items:[
   {id:'cookie',n:'手作茶餅乾',p:350,m:60,by:'品誼茶果子',d:'用茶餅乾麵團自由切割創作，再擠上茶巧克力。烘烤放涼時可搭配其他活動。'},
   {id:'pearl',n:'手作茶珍珠豆花',p:350,m:60,by:'',d:'從揉、搓圓到煮茶珍珠，配上豆花，完成一碗屬於自己的茶香甜品。煮製空檔可休息交流或聽茶文化分享。'},
@@ -263,7 +266,7 @@ MENU.forEach(c=>{
   c.items.forEach(it=>{
     const b=document.createElement('button');
     b.type='button';b.className='item';b.dataset.id=it.id;b.setAttribute('aria-pressed','false');
-    b.innerHTML=`<span class="nm"><b>${it.n}</b>${it.by?`<i class="by">合作：${it.by}</i>`:''}<small>${it.d.split('。').filter(Boolean).map(s=>`<span>${s}。</span>`).join('')}</small></span><span class="pr">${it.p}</span><span class="tm">${it.m}分</span><span class="box"><svg viewBox="0 0 62 44" aria-hidden="true"></svg></span>`;
+    b.innerHTML=`<span class="nm"><b>${it.n}</b>${it.by?`<i class="by">合作：${it.by}</i>`:''}<small>${it.d.split('。').filter(Boolean).map(s=>`<span>${s}。</span>`).join('')}</small></span><span class="pr">${it.p}</span><span class="tm">${it.mx?`${it.m}~<br>${it.mx}分`:`${it.m}分`}</span><span class="box"><svg viewBox="0 0 62 44" aria-hidden="true"></svg></span>`;
     b.addEventListener('click',e=>{if(e.detail===0)toggle(it.id)});
     els[it.id]=b;sec.appendChild(b);
   });
@@ -341,10 +344,11 @@ document.querySelectorAll('.opts').forEach(g=>g.addEventListener('click',e=>{
   if(k==='trans')$('#f-trans-other').hidden=pick.trans!=='其他';
 }));
 ['#f-people','#f-ten'].forEach(s=>$(s).addEventListener('input',update));
+function timeText(c){return c.max>c.min?`${minText(c.min)}～${minText(c.max)}`:minText(c.min)}
 function minText(m){const h=Math.floor(m/60),r=m%60;return `${h?h+' 小時':''}${h&&r?' ':''}${r?r+' 分鐘':''}`||'0'}
 function calc(){
   const items=ALL.filter(i=>sel.has(i.id));
-  const per=items.reduce((a,i)=>a+i.p,0),min=items.reduce((a,i)=>a+i.m,0);
+  const per=items.reduce((a,i)=>a+i.p,0),min=items.reduce((a,i)=>a+i.m,0),max=items.reduce((a,i)=>a+(i.mx||i.m),0);
   const people=parseInt($('#f-people').value,10)||0,ten=$('#f-ten').checked;
   let total=null,note='';
   if(!items.length)note='還沒勾選體驗項目';
@@ -352,7 +356,7 @@ function calc(){
   else if(people>=10)total=per*people;
   else note=ten?'未滿 10 人，由專人另外報價（已註記願意以 10 人計價）':'未滿 10 人，由專人另外報價';
   const estText=total!==null?`NT$ ${fmt(total)}${note?`（${note}）`:''}`:note;
-  return {items,per,min,people,total,note,estText};
+  return {items,per,min,max,people,total,note,estText};
 }
 function update(){
   const c=calc();
@@ -361,9 +365,9 @@ function update(){
     <dt>已選項目</dt><dd>${c.items.length?c.items.length+' 項':'尚未勾選'}</dd>
     <dt>每人合計</dt><dd>${c.items.length?`NT$ ${fmt(c.per)}`:'－'}</dd>
     <dt>預估總額</dt><dd class="${c.total!==null?'strong':''}">${c.total!==null?'NT$ '+fmt(c.total):'－'}</dd>
-    <dt>體驗時間</dt><dd>${c.items.length?'合計約 '+minText(c.min):'－'}</dd>
+    <dt>體驗時間</dt><dd>${c.items.length?'合計約 '+timeText(c):'－'}</dd>
     ${c.note?`<dt>說明</dt><dd>${c.note}</dd>`:''}`;
-  $('#stayHint').textContent=c.items.length?`勾選項目加起來約 ${minText(c.min)}，不含用餐與移動。`:'';
+  $('#stayHint').textContent=c.items.length?`勾選項目加起來約 ${timeText(c)}，不含用餐與移動。`:'';
   const bar=$('#sum');
   if(!c.items.length)bar.textContent='還沒勾選項目';
   else bar.innerHTML=`已選 ${c.items.length} 項　${c.total!==null?`預估 <b>NT$ ${fmt(c.total)}</b>`:`每人 <b>NT$ ${fmt(c.per)}</b>`}`;
@@ -436,7 +440,7 @@ function renderDone(){
       <tfoot><tr><td colspan="3">每人合計</td><td>${fmt(c.per)}</td></tr></tfoot></table></div></section>
     <section class="sec"><h2 class="gt">預估</h2><dl class="kv">
       <dt>預估總額</dt><dd class="strong">${c.total!==null?'NT$ '+fmt(c.total):esc(c.note||'－')}</dd>
-      <dt>體驗時間</dt><dd>合計約 ${esc(minText(c.min))}</dd></dl></section>
+      <dt>體驗時間</dt><dd>合計約 ${esc(timeText(c))}</dd></dl></section>
     <p class="rc-note">預估費用只加總勾選項目的單價，方便您預算參考，不含餐食與交通！確認送出後請等待專人聯繫～</p>
     <div class="rc-end">感謝您的詢問</div>`;
   $('#doneMsg').textContent=st==='ok'?'已收到您的詢問單，下面是明細，請留存單號。'
