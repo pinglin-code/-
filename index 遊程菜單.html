@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>坪林茶山小旅行－體驗估價單</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+/* Layout concept: a tick-sheet on warm white paper over a sage desk. Four bordered tables (吃 喝 玩 用) with dark header bars; the customer ticks in navy ballpoint, then fills a ruled info block. After sending, the sheet is replaced by an itemised receipt. One committed light look, so the palette below is fixed on purpose. */
+:root{
+  --desk:#CCDABE;
+  --paper:#FCFAF2;
+  --ink:#2E5C6E;
+  --head:#38362F;
+  --headfg:#FCFAF2;
+  --pen:#E98B2A;
+  --line:#38362F;
+  --line-soft:#C3CDB8;
+  --shadow:rgba(56,54,47,.28);
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  margin:0;background:var(--desk);color:var(--ink);font-family:var(--sans);font-size:16px;font-variant-numeric:tabular-nums;
+  padding-block:20px 140px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.hint{font-size:15px;line-height:1.6;margin:0}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.item:focus-visible,summary:focus-visible{outline:2px solid var(--pen);outline-offset:2px}
+
+.sheet,.receipt{position:relative;background:var(--paper);padding:18px 16px 24px;border-radius:2px;box-shadow:0 10px 26px var(--shadow);display:flex;flex-direction:column;gap:16px;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px 16px;flex-wrap:wrap}
+h1{font-weight:900;font-size:32px;line-height:1.12;margin:0;letter-spacing:.06em;text-wrap:balance;color:var(--head)}
+.sub{margin:6px 0 0;font-size:15.5px;line-height:1.6;letter-spacing:.04em}
+.slipno{font-size:15px;text-align:right}
+.slipno b{font-weight:500}
+
+/* 一般標題：成團須知、吃喝玩用、基本資料、預估（同一個大小） */
+.gt{margin:0;background:var(--head);color:var(--headfg);font-weight:700;font-size:18px;line-height:1.4;letter-spacing:.14em;padding:8px 10px}
+
+.notice{border:1.5px solid var(--line);background:var(--paper)}
+.notice ul{margin:0;padding:10px 12px 12px 28px;display:flex;flex-direction:column;gap:6px;font-size:16px;line-height:1.6}
+.notice li::marker{color:var(--pen)}
+.notice b{color:var(--pen)}
+
+#menu{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;gap:16px;cursor:crosshair}
+.cat{border:1.5px solid var(--line)}
+.cat-h,.item{display:grid;grid-template-columns:minmax(0,1fr) 74px 52px 62px}
+.cat-h{background:var(--head);color:var(--headfg);align-items:center;text-align:center;font-weight:500;font-size:14px;letter-spacing:.06em}
+.cat-h .t{padding:0;text-align:left;display:flex;align-items:center;gap:6px 10px;min-width:0;flex-wrap:wrap}
+.cat-h .t .gt{background:none}
+.cat-h .t small{font-size:15.5px;font-weight:400;letter-spacing:.04em}
+.cat-h span.c{padding:8px 0;white-space:nowrap}
+.item{position:relative;width:100%;min-height:68px;padding:0;background:none;border:0;border-top:1px solid var(--line-soft);color:var(--ink);font:500 16px/1.3 var(--sans);text-align:left;cursor:inherit;-webkit-tap-highlight-color:transparent}
+.nm{display:flex;flex-direction:column;gap:3px;padding:8px 10px;min-width:0}
+.nm b{font-weight:700;font-size:17px}
+.nm .by{font-size:13.3px;font-weight:500;color:var(--pen);font-style:normal}
+.nm small{font-size:14.3px;line-height:1.5;font-weight:400}
+.nm small span{display:block}
+.pr,.tm,.box{border-left:1px solid var(--line-soft)}
+.pr,.tm{display:grid;place-items:center;font-weight:500;text-align:center}
+.pr{font-size:16px}
+.tm{font-size:14px}
+.box{position:relative}
+.box svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.box path{fill:none;stroke:var(--pen);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0}
+.box path.fresh{animation:draw .3s ease-out both}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+#ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:3}
+#ink path{fill:none;stroke:var(--pen);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.85;transition:opacity .6s}
+#ink path.gone{opacity:0}
+
+.info,.est,.sec{border:1.5px solid var(--line)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0}
+.fld{display:flex;flex-direction:column;gap:4px;padding:10px 12px 12px;border-top:1px solid var(--line-soft);min-width:0}
+.fld:first-child{border-top:0}
+.fld.full{grid-column:1/-1}
+/* 欄位標題與填寫內容同樣 16px，標題加粗 */
+.fld>label,.fld>.lb{font-weight:700;font-size:16px;letter-spacing:.06em}
+.fld input[type=text],.fld input[type=number],.fld input[type=tel],.fld select,.fld textarea{font:400 16px var(--sans);color:var(--ink);background:transparent;border:0;border-bottom:1.5px solid var(--line);border-radius:0;padding:8px 2px;width:100%;min-width:0}
+.fld textarea{min-height:76px;resize:vertical;border:1.5px solid var(--line);padding:8px}
+.fld select{background:var(--paper)}
+.fld small{font-size:14px;line-height:1.5}
+.fld ::placeholder{color:var(--ink);opacity:.55}
+.ck{display:flex;align-items:flex-start;gap:10px;font:500 16px/1.5 var(--sans)!important;letter-spacing:0!important}
+.ck input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--pen)}
+.opts{display:flex;flex-wrap:wrap;gap:4px 8px}
+.opt{position:relative;font:700 16px/1 var(--sans);color:var(--ink);background:none;border:0;padding:11px 12px;cursor:pointer;min-height:42px}
+.opt[aria-pressed="true"]::after{content:"";position:absolute;inset:4px 0;border:2.5px solid var(--pen);border-radius:52% 48% 55% 45% / 60% 55% 45% 40%;transform:rotate(-3deg);pointer-events:none}
+.trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+
+/* 預估：標題與內容同樣 16px */
+.est-b{margin:0;padding:6px 12px;display:grid;grid-template-columns:auto 1fr;gap:0 16px;font-size:16px;align-items:baseline}
+.est-b dt,.est-b dd{margin:0;padding:8px 0;border-top:1px solid var(--line-soft)}
+.est-b dt:first-of-type,.est-b dt:first-of-type+dd{border-top:0}
+.est-b dt{font-weight:700;letter-spacing:.06em}
+.est-b dd{font-weight:400}
+.est-b dd.strong{font-weight:700}
+.est-note{padding:0 12px 12px;font-size:15px;line-height:1.6;margin:0}
+
+.err{border:1.5px solid var(--pen);color:var(--pen);padding:10px 12px;font-weight:700;font-size:16px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:700 16px var(--sans);letter-spacing:.08em;color:var(--headfg);background:var(--head);border:0;border-radius:3px;padding:11px 18px;min-height:46px;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* 送出後的明細 */
+.rc-top{text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0 14px;border-bottom:2px dashed var(--line)}
+.rc-top h1{font-size:26px}
+.rc-top p{margin:0;font-size:16px;letter-spacing:.2em}
+.rc-no{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:16px;padding:0 2px}
+.rc-no b{font-weight:700;font-size:20px;letter-spacing:.08em}
+.kv{margin:0;display:grid;grid-template-columns:auto 1fr;padding:0 12px}
+.kv dt,.kv dd{margin:0;padding:9px 0;border-top:1px solid var(--line-soft);font-size:16px}
+.kv dt:first-of-type,.kv dt:first-of-type+dd{border-top:0}
+.kv dt{font-weight:700;white-space:nowrap;padding-right:16px}
+.kv dd{overflow-wrap:anywhere;white-space:pre-wrap}
+.kv dd.strong{font-weight:700}
+.tw{overflow-x:auto}
+table.items{width:100%;border-collapse:collapse;font-size:16px}
+.items th{font-weight:700;text-align:right;padding:9px 10px;border-bottom:1.5px solid var(--line);white-space:nowrap}
+.items th:first-child,.items td:first-child{text-align:left}
+.items td{padding:9px 10px;border-top:1px solid var(--line-soft);text-align:right;vertical-align:top}
+.items tr:first-child td{border-top:0}
+.items td small{display:block;font-size:13.3px;font-weight:500}
+.items tfoot td{border-top:1.5px solid var(--line);font-weight:700}
+.rc-note{margin:0;font-size:15px;line-height:1.7;text-align:center;padding:4px 6px}
+.rc-end{text-align:center;font-size:15px;letter-spacing:.2em;border-top:2px dashed var(--line);padding-top:12px}
+.receipt{overflow:hidden}
+.stamp{margin:10px 0 4px;transform:rotate(-4deg);pointer-events:none;border:3.5px double var(--pen);color:var(--pen);padding:6px 16px;text-align:center;font:900 26px/1.2 var(--sans);letter-spacing:.14em;background:transparent;opacity:.92;animation:stamp .35s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stamp{from{transform:rotate(-4deg) scale(2);opacity:0}to{transform:rotate(-4deg) scale(1);opacity:.92}}
+details.plain{border:1.5px solid var(--line)}
+details.plain summary{cursor:pointer;padding:10px 12px;font-weight:700;font-size:16px}
+details.plain textarea{display:block;width:100%;min-height:240px;font:400 15px/1.7 var(--sans);color:var(--ink);background:var(--paper);border:0;border-top:1px solid var(--line-soft);padding:10px;resize:vertical}
+
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--paper);border-top:2px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-shadow:0 -6px 18px var(--shadow)}
+.barin{max-width:780px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#sum{font-size:15px;line-height:1.45;min-width:0}
+#sum b{font-size:20px}
+#send{flex:none;font:700 16px var(--sans);letter-spacing:.14em;color:var(--head);background:var(--pen);border:0;border-radius:3px;padding:12px 20px;min-height:46px;cursor:pointer}
+#send:disabled{opacity:.6;cursor:wait}
+@media (max-width:460px){.sheet,.receipt{padding:14px 10px 20px}h1{font-size:26px}.rc-top h1{font-size:23px}.cat-h,.item{grid-template-columns:minmax(0,1fr) 68px 44px 54px}.cat-h{letter-spacing:0}.nm b{font-size:16px}.stamp{font-size:22px}}
+@media (prefers-reduced-motion:reduce){.box path.fresh,.stamp{animation:none}#ink path{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div id="formView" style="display:flex;flex-direction:column;gap:12px">
+  <p class="hint">在想體驗的項目右邊點一下或劃一下就打勾，再點一次取消。勾完往下填基本資料，我們會依勾選內容幫您排進行程。</p>
+  <div class="sheet" id="sheet">
+    <header class="head">
+      <div>
+        <h1>坪林茶山小旅行－體驗估價單</h1>
+        <p class="sub">客製化茶山行程 一起來坪林緩緩行～</p>
+      </div>
+      <div class="slipno">單號 <b>送出後產生</b></div>
+    </header>
+
+    <div class="notice">
+      <h2 class="gt">成團須知</h2>
+      <ul>
+        <li><b>目前僅接受 10 人以上團體，以 10 人為基本單位！</b></li>
+        <li>目前填寫的是<b>估價詢問單</b>，不是正式訂位。送出後會有專人與您聯繫，確認檔期、時間與細節，最後以專人報價為準。</li>
+      </ul>
+    </div>
+
+    <div id="menu" aria-label="體驗項目，點右邊的格子打勾"></div>
+
+    <section class="info" aria-label="基本資料">
+      <h2 class="gt">基本資料</h2>
+      <div class="fields">
+        <div class="fld"><label for="f-date">預計活動日期</label><input id="f-date" type="text" placeholder="例：12/20，或 12 月中旬" autocomplete="off"></div>
+        <div class="fld"><label for="f-people">人數</label><input id="f-people" type="number" inputmode="numeric" min="1" max="999" placeholder="例：12" autocomplete="off"></div>
+        <div class="fld full" id="tenWrap" hidden><label class="ck"><input id="f-ten" type="checkbox"><span>人數不足 10 人，但願意以 10 人的費用計價</span></label></div>
+        <div class="fld"><label for="f-name">姓名或單位</label><input id="f-name" type="text" placeholder="例：王小明／○○公司" autocomplete="name"></div>
+        <div class="fld"><label for="f-phone">聯絡電話</label><input id="f-phone" type="tel" inputmode="tel" placeholder="例：0912-345-678" autocomplete="tel"></div>
+        <div class="fld"><label for="f-purpose">活動目的</label><input id="f-purpose" type="text" placeholder="例：員工旅遊、親子、同學會" autocomplete="off"></div>
+        <div class="fld"><label for="f-stay">預計停留時間</label><input id="f-stay" type="text" placeholder="例：半天、3 小時" autocomplete="off"><small id="stayHint"></small></div>
+        <div class="fld"><span class="lb" id="l-meal">是否用餐</span><div class="opts" role="group" aria-labelledby="l-meal" data-key="meal"><button class="opt" type="button" data-v="要用餐" aria-pressed="false">要用餐</button><button class="opt" type="button" data-v="不用餐" aria-pressed="false">不用餐</button><button class="opt" type="button" data-v="待討論" aria-pressed="false">待討論</button></div></div>
+        <div class="fld"><span class="lb" id="l-trans">交通方式</span><div class="opts" role="group" aria-labelledby="l-trans" data-key="trans"><button class="opt" type="button" data-v="自行開車" aria-pressed="false">自行開車</button><button class="opt" type="button" data-v="大巴" aria-pressed="false">大巴</button><button class="opt" type="button" data-v="中巴" aria-pressed="false">中巴</button><button class="opt" type="button" data-v="其他" aria-pressed="false">其他</button></div><input id="f-trans-other" type="text" placeholder="請填寫交通方式" aria-label="其他交通方式" autocomplete="off" hidden></div>
+        <div class="fld"><label for="f-budget">預算</label><input id="f-budget" type="text" placeholder="例：每人 800，或總預算 3 萬" autocomplete="off"></div>
+        <div class="fld"><label for="f-chan">來源管道</label><select id="f-chan"><option value="">請選擇</option><option>緩緩坪林</option><option>坪感覺</option><option>官網社群</option><option>來電詢問</option></select></div>
+        <div class="fld full"><label for="f-needs">特別需求</label><textarea id="f-needs" placeholder="例：有長輩、需要素食、想加時間做 120 分鐘茶粿、人數不足但想成團…"></textarea></div>
+        <div class="trap" aria-hidden="true"><label for="f-website">請勿填寫</label><input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+      </div>
+    </section>
+
+    <section class="est" aria-label="預估" aria-live="polite">
+      <h2 class="gt">預估</h2>
+      <dl class="est-b" id="est"></dl>
+      <p class="est-note">預估費用只加總勾選項目的單價，方便您預算參考，不含餐食與交通！確認送出後請等待專人聯繫～</p>
+    </section>
+
+    <div class="err" id="err" role="alert" hidden></div>
+  </div>
+
+  <div id="bar">
+    <div class="barin">
+      <div id="sum"></div>
+      <button type="button" id="send">送出詢問單</button>
+    </div>
+  </div>
+</div>
+
+<div id="doneView" hidden style="display:flex;flex-direction:column;gap:12px">
+  <p class="hint" id="doneMsg" role="status"></p>
+  <div class="receipt" id="receipt"></div>
+  <div class="btns">
+    <button class="btn" type="button" id="copy">複製內容</button>
+    <button class="btn alt" type="button" id="retry" hidden>重新送出</button>
+    <button class="btn alt" type="button" id="edit" hidden>回去修改</button>
+    <button class="btn alt" type="button" id="again" hidden>再填一張</button>
+  </div>
+  <details class="plain"><summary>純文字版本（可選取複製）</summary><textarea id="sumtxt" readonly aria-label="詢問單純文字內容"></textarea></details>
+</div>
+
+</div>
+
+<script>
+/* ===== 設定：把 Google 接收程式部署後的「網頁應用程式網址」（結尾 /exec）貼在下面的引號裡 ===== */
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbx39xXXpqvUx5s9BEuFqcvydvg2VnKkrVQau7c_0ts5kiHrKU2CxO7lfGH4OVxd9RRu/exec';
+/* ============================================================================================== */
+
+const MENU=[
+ {cat:'吃',note:'動手把茶做成點心',items:[
+  {id:'cookie',n:'手作茶餅乾',p:350,m:60,by:'品誼茶果子',d:'用茶餅乾麵團自由切割創作，再擠上茶巧克力。烘烤放涼時可搭配其他活動。'},
+  {id:'pearl',n:'手作茶珍珠豆花',p:350,m:60,by:'',d:'從揉、搓圓到煮茶珍珠，配上豆花，完成一碗屬於自己的茶香甜品。煮製空檔可休息交流或聽茶文化分享。'},
+  {id:'guo',n:'手作茶粿',p:350,m:60,by:'德志茶園',d:'認識茶粿與地方飲食文化，親手揉製、塑形。有 120 分鐘的話，可以從炊粿開始做。'}]},
+ {cat:'喝',note:'從一杯茶認識不同風味',items:[
+  {id:'drink',n:'茶風味調飲',p:450,m:90,by:'有種茶',d:'以坪林茶為基底，認識茶湯與風味素材的搭配，親手完成兩款調飲。'},
+  {id:'cup',n:'評鑑杯品茗體驗',p:350,m:60,by:'在地茶青',d:'用專業評鑑杯，從茶湯色澤、香氣、滋味到口感，一步步學會評茶。'}]},
+ {cat:'玩',note:'把茶變成一場有趣的創作',items:[
+  {id:'scent',n:'窨花茶拼配',p:350,m:60,by:'',d:'先品茗認識茶的香氣，再搭配花材自由拼配，調出自己的窨花茶。'},
+  {id:'paper',n:'手作紙包茶',p:350,m:60,by:'',d:'挑茶葉、認識傳統茶行包茶法，親手摺紙包，帶走一包約一兩重的茶葉。'},
+  {id:'moss',n:'茶樹苔球',p:500,m:60,by:'',d:'用茶樹苗做苔球，從認識茶樹、包覆到綁製成形，帶一座迷你茶山回家。依團體人數整體報價，例：20 人 $10,000。'}]},
+ {cat:'用',note:'把茶山素材帶回日常',items:[
+  {id:'bag',n:'植物拓染茶枝香包',p:350,m:60,by:'',d:'可結合戶外導覽，沿途採集植物素材拓染創作，再挑茶枝做成香包。'},
+  {id:'foot',n:'茶枝足浴包',p:350,m:60,by:'',d:'用坪林茶枝與中藥材拼配，認識不同藥材的氣味，帶走一份暖心足浴包。'},
+  {id:'soap',n:'手工茶皂',p:350,m:60,by:'水柳角68',d:'把茶元素做進日用品，親手完成一塊茶香手工皂。等皂體冷卻定型時可品茗交流。'}]}
+];
+const ALL=MENU.flatMap(c=>c.items);
+const NS='http://www.w3.org/2000/svg';
+const $=s=>document.querySelector(s);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt=n=>Number(n).toLocaleString('en-US');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const val=v=>String(v??'').trim();
+const els={},sel=new Set(),pick={meal:'',trans:''};
+let sending=false,lastOrder=null,lastSnap=null,lastState='';
+
+/* ---------- menu ---------- */
+const menu=$('#menu');
+MENU.forEach(c=>{
+  const sec=document.createElement('section');sec.className='cat';
+  sec.innerHTML=`<div class="cat-h"><div class="t"><h2 class="gt">${c.cat}</h2><small>${c.note}</small></div><span class="c">單價／人</span><span class="c">時間</span><span class="c">勾選</span></div>`;
+  c.items.forEach(it=>{
+    const b=document.createElement('button');
+    b.type='button';b.className='item';b.dataset.id=it.id;b.setAttribute('aria-pressed','false');
+    b.innerHTML=`<span class="nm"><b>${it.n}</b>${it.by?`<i class="by">合作：${it.by}</i>`:''}<small>${it.d.split('。').filter(Boolean).map(s=>`<span>${s}。</span>`).join('')}</small></span><span class="pr">${it.p}</span><span class="tm">${it.m}分</span><span class="box"><svg viewBox="0 0 62 44" aria-hidden="true"></svg></span>`;
+    b.addEventListener('click',e=>{if(e.detail===0)toggle(it.id)});
+    els[it.id]=b;sec.appendChild(b);
+  });
+  menu.appendChild(sec);
+});
+const ink=document.createElementNS(NS,'svg');ink.id='ink';menu.appendChild(ink);
+
+function rnd(s){s=Math.sin(s*12.9898)*43758.5453;return s-Math.floor(s)}
+function hash(id){let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))%100003;return h}
+function paint(id,fresh){
+  const on=sel.has(id),h=hash(id),j=k=>(rnd(h+k)-.5)*4;
+  const d=`M${(10+j(1)).toFixed(1)} ${(24+j(2)).toFixed(1)} L${(22+j(3)).toFixed(1)} ${(36+j(4)).toFixed(1)} L${(50+j(5)).toFixed(1)} ${(8+j(6)).toFixed(1)}`;
+  els[id].querySelector('svg').innerHTML=on?`<path pathLength="1" class="${fresh?'fresh':''}" d="${d}"/>`:'';
+  els[id].setAttribute('aria-pressed',on);
+}
+function toggle(id,force){
+  const want=force===undefined?!sel.has(id):force;
+  if(want===sel.has(id))return;
+  want?sel.add(id):sel.delete(id);
+  paint(id,want);update();
+}
+
+/* freehand ticking */
+let pts=null,cur=null,pid=null,len=0;
+menu.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  const r=menu.getBoundingClientRect();
+  pid=e.pointerId;pts=[[e.clientX,e.clientY]];len=0;
+  cur=document.createElementNS(NS,'path');
+  cur.setAttribute('d',`M${(e.clientX-r.left).toFixed(1)} ${(e.clientY-r.top).toFixed(1)}`);
+  ink.appendChild(cur);
+  try{menu.setPointerCapture(pid)}catch(_){}
+});
+menu.addEventListener('pointermove',e=>{
+  if(!pts||e.pointerId!==pid)return;
+  const r=menu.getBoundingClientRect(),l=pts[pts.length-1];
+  len+=Math.hypot(e.clientX-l[0],e.clientY-l[1]);
+  pts.push([e.clientX,e.clientY]);
+  cur.setAttribute('d',cur.getAttribute('d')+` L${(e.clientX-r.left).toFixed(1)} ${(e.clientY-r.top).toFixed(1)}`);
+});
+function finish(e,cancel){
+  if(!pts||e.pointerId!==pid)return;
+  const p=pts,c=cur,l=len;pts=null;cur=null;
+  if(!cancel){
+    if(l<10){const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('.item');if(el)toggle(el.dataset.id)}
+    else hits(p);
+  }
+  c.classList.add('gone');setTimeout(()=>c.remove(),650);
+}
+menu.addEventListener('pointerup',e=>finish(e,false));
+menu.addEventListener('pointercancel',e=>finish(e,true));
+function hits(points){
+  const dense=[];
+  for(let k=0;k<points.length;k++){
+    const a=points[k],b=points[k+1]||a,d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/4));
+    for(let t=0;t<n;t++)dense.push([a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n]);
+  }
+  ALL.forEach(({id})=>{
+    const el=els[id],r=el.getBoundingClientRect(),br=el.querySelector('.box').getBoundingClientRect();
+    let lo=1e9,hi=-1e9,inBox=0;
+    for(const [x,y] of dense){
+      if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){lo=Math.min(lo,x);hi=Math.max(hi,x)}
+      if(x>=br.left-6&&x<=br.right+6&&y>=br.top-6&&y<=br.bottom+6)inBox++;
+    }
+    if(inBox>=3||hi-lo>=r.width*.45)toggle(id,true); /* a stroke only ticks; tap to untick */
+  });
+}
+
+/* ---------- form + estimate ---------- */
+document.querySelectorAll('.opts').forEach(g=>g.addEventListener('click',e=>{
+  const b=e.target.closest('.opt');if(!b)return;
+  const k=g.dataset.key,v=b.dataset.v;
+  pick[k]=pick[k]===v?'':v;
+  g.querySelectorAll('.opt').forEach(o=>o.setAttribute('aria-pressed',o.dataset.v===pick[k]));
+  if(k==='trans')$('#f-trans-other').hidden=pick.trans!=='其他';
+}));
+['#f-people','#f-ten'].forEach(s=>$(s).addEventListener('input',update));
+function minText(m){const h=Math.floor(m/60),r=m%60;return `${h?h+' 小時':''}${h&&r?' ':''}${r?r+' 分鐘':''}`||'0'}
+function calc(){
+  const items=ALL.filter(i=>sel.has(i.id));
+  const per=items.reduce((a,i)=>a+i.p,0),min=items.reduce((a,i)=>a+i.m,0);
+  const people=parseInt($('#f-people').value,10)||0,ten=$('#f-ten').checked;
+  let total=null,note='';
+  if(!items.length)note='還沒勾選體驗項目';
+  else if(!people)note='填入人數後會算出預估總額';
+  else if(people>=10)total=per*people;
+  else note=ten?'未滿 10 人，由專人另外報價（已註記願意以 10 人計價）':'未滿 10 人，由專人另外報價';
+  const estText=total!==null?`NT$ ${fmt(total)}${note?`（${note}）`:''}`:note;
+  return {items,per,min,people,total,note,estText};
+}
+function update(){
+  const c=calc();
+  $('#tenWrap').hidden=!(c.people>0&&c.people<10);
+  $('#est').innerHTML=`
+    <dt>已選項目</dt><dd>${c.items.length?c.items.length+' 項':'尚未勾選'}</dd>
+    <dt>每人合計</dt><dd>${c.items.length?`NT$ ${fmt(c.per)}`:'－'}</dd>
+    <dt>預估總額</dt><dd class="${c.total!==null?'strong':''}">${c.total!==null?'NT$ '+fmt(c.total):'－'}</dd>
+    <dt>體驗時間</dt><dd>${c.items.length?'合計約 '+minText(c.min):'－'}</dd>
+    ${c.note?`<dt>說明</dt><dd>${c.note}</dd>`:''}`;
+  $('#stayHint').textContent=c.items.length?`勾選項目加起來約 ${minText(c.min)}，不含用餐與移動。`:'';
+  const bar=$('#sum');
+  if(!c.items.length)bar.textContent='還沒勾選項目';
+  else bar.innerHTML=`已選 ${c.items.length} 項　${c.total!==null?`預估 <b>NT$ ${fmt(c.total)}</b>`:`每人 <b>NT$ ${fmt(c.per)}</b>`}`;
+  $('#send').textContent=sending?'送出中…':'送出詢問單';
+}
+
+/* ---------- order / summary ---------- */
+const LAB={date:'預計活動日期',people:'人數',purpose:'活動目的',stay:'預計停留時間',meal:'是否用餐',items:'體驗項目',name:'姓名／單位',phone:'聯絡電話',transport:'交通方式',budget:'預算',channel:'來源管道',needs:'特別需求',ten:'10人計價',estText:'預估費用'};
+const rid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2);
+function nowText(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+function buildOrder(c){
+  const other=val($('#f-trans-other').value);
+  return {rid:rid(),no:'',time:'',channel:$('#f-chan').value,
+    date:val($('#f-date').value),people:c.people||'',purpose:val($('#f-purpose').value),stay:val($('#f-stay').value),
+    meal:pick.meal,name:val($('#f-name').value),phone:val($('#f-phone').value),
+    transport:(pick.trans==='其他'&&other)?`其他：${other}`:pick.trans,budget:val($('#f-budget').value),
+    needs:val($('#f-needs').value),items:c.items.map(i=>i.n),
+    ten:c.people>0&&c.people<10?($('#f-ten').checked?'願意':'未勾選'):'',estTotal:c.total,estText:c.estText,
+    website:$('#f-website').value};
+}
+function toSummary(o){
+  const v=x=>val(x)||'－';
+  return [`【坪林茶山小旅行 體驗估價單】單號 ${o.no||'（尚未產生）'}`,
+    `收單時間：${v(o.time)}`,
+    `${LAB.date}：${v(o.date)}`,`${LAB.people}：${v(o.people)}`,`${LAB.purpose}：${v(o.purpose)}`,`${LAB.stay}：${v(o.stay)}`,
+    `${LAB.meal}：${v(o.meal)}`,`${LAB.items}：${(o.items||[]).join('、')||'－'}`,`${LAB.name}：${v(o.name)}`,`${LAB.phone}：${v(o.phone)}`,
+    `${LAB.transport}：${v(o.transport)}`,`${LAB.budget}：${v(o.budget)}`,`${LAB.channel}：${v(o.channel)}`,`${LAB.needs}：${v(o.needs).replace(/\n/g,'　')}`,
+    `${LAB.ten}：${v(o.ten)}`,`${LAB.estText}：${v(o.estText)}`,
+    '※ 以上為估價詢問，不是正式訂位，將由專人與您聯繫。'].join('\n');
+}
+
+/* ---------- send to the Google receiver ---------- */
+async function postOrder(o){
+  if(!ENDPOINT)return {state:'none'};
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),25000);
+  try{
+    const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o),signal:ctl.signal});
+    const j=await r.json();
+    return j&&j.ok?{state:'ok',no:String(j.no||''),time:String(j.time||'')}:{state:'fail'};
+  }catch(_){return {state:'fail'}}
+  finally{clearTimeout(t)}
+}
+const err=$('#err');
+function showErr(t){err.textContent=t;err.hidden=!t;if(t)err.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'})}
+function applyResult(res){
+  lastState=res.state;
+  if(res.state==='ok'){lastOrder.no=res.no;lastOrder.time=res.time||nowText()}
+  else if(res.state==='none'){lastOrder.no='TEST-001';lastOrder.time=nowText()}
+  else{lastOrder.no='';lastOrder.time=lastOrder.time||nowText()}
+}
+function show(view){
+  $('#formView').hidden=view!=='form';$('#doneView').hidden=view!=='done';
+  $('#formView').style.display=view==='form'?'flex':'none';$('#doneView').style.display=view==='done'?'flex':'none';
+  window.scrollTo({top:0,behavior:'auto'});
+}
+
+/* ---------- itemised receipt ---------- */
+function renderDone(){
+  const o=lastOrder,c=lastSnap,st=lastState,people=Number(o.people)||0;
+  const dash=x=>val(x)?esc(x):'－';
+  const rows=c.items.map(i=>`<tr><td>${esc(i.n)}${i.id==='moss'?'<small>依團體人數整體報價</small>':''}</td><td>${fmt(i.p)}</td><td>${people||'－'}</td><td>${people>=10?fmt(i.p*people):'－'}</td></tr>`).join('');
+  const base=[['姓名／單位',o.name],['聯絡電話',o.phone],['預計活動日期',o.date],['人數',o.people],['活動目的',o.purpose],['預計停留時間',o.stay],['是否用餐',o.meal],['交通方式',o.transport],['預算',o.budget],['來源管道',o.channel],['特別需求',o.needs]];
+  if(o.ten)base.splice(4,0,['10 人計價',o.ten]);
+  const stampT=st==='ok'?'已收單':(st==='none'?'測試':'未送達');
+  $('#receipt').innerHTML=`
+    <div class="rc-top"><h1>坪林茶山小旅行</h1><p>體驗估價單　明細</p><div class="stamp">${stampT}</div></div>
+    <div class="rc-no"><span>單號 <b>${esc(o.no||'尚未產生')}</b></span><span>${esc(o.time)}</span></div>
+    <section class="sec"><h2 class="gt">基本資料</h2><dl class="kv">${base.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${dash(v)}</dd>`).join('')}</dl></section>
+    <section class="sec"><h2 class="gt">體驗項目</h2><div class="tw"><table class="items"><thead><tr><th>項目</th><th>單價</th><th>人數</th><th>小計</th></tr></thead><tbody>${rows}</tbody>
+      <tfoot><tr><td colspan="3">每人合計</td><td>${fmt(c.per)}</td></tr></tfoot></table></div></section>
+    <section class="sec"><h2 class="gt">預估</h2><dl class="kv">
+      <dt>預估總額</dt><dd class="strong">${c.total!==null?'NT$ '+fmt(c.total):esc(c.note||'－')}</dd>
+      <dt>體驗時間</dt><dd>合計約 ${esc(minText(c.min))}</dd></dl></section>
+    <p class="rc-note">預估費用只加總勾選項目的單價，方便您預算參考，不含餐食與交通！確認送出後請等待專人聯繫～</p>
+    <div class="rc-end">感謝您的詢問</div>`;
+  $('#doneMsg').textContent=st==='ok'?'已收到您的詢問單，下面是明細，請留存單號。'
+    :st==='none'?'（測試模式：尚未設定接收網址，這張單沒有送出。）'
+    :'送出時發生問題，我們目前不確定有沒有收到。請按「重新送出」，或複製內容直接傳給我們。';
+  $('#retry').hidden=st!=='fail';
+  $('#edit').hidden=st==='ok';
+  $('#again').hidden=st!=='ok'&&st!=='none';
+  $('#sumtxt').value=toSummary(o);
+}
+
+$('#send').addEventListener('click',async()=>{
+  if(sending)return;
+  const c=calc();
+  if(!c.items.length)return showErr('請先在上面勾選至少一個想體驗的項目。');
+  if(!val($('#f-name').value))return showErr('請填姓名或單位，我們才知道怎麼稱呼您。');
+  if(!val($('#f-phone').value))return showErr('請填聯絡電話，專人會用電話跟您聯繫。');
+  showErr('');
+  lastOrder=buildOrder(c);lastSnap=c;
+  sending=true;$('#send').disabled=true;update();
+  const res=await postOrder(lastOrder);
+  sending=false;$('#send').disabled=false;update();
+  applyResult(res);renderDone();show('done');
+});
+$('#retry').addEventListener('click',async()=>{
+  if(!lastOrder||sending)return;
+  const b=$('#retry');b.disabled=true;b.textContent='送出中…';
+  const res=await postOrder(lastOrder);
+  b.disabled=false;b.textContent='重新送出';
+  applyResult(res);renderDone();
+  window.scrollTo({top:0,behavior:'auto'});
+});
+$('#edit').addEventListener('click',()=>show('form'));
+$('#again').addEventListener('click',reset);
+$('#copy').addEventListener('click',async()=>{
+  const t=$('#sumtxt'),b=$('#copy');
+  try{await navigator.clipboard.writeText(t.value);b.textContent='已複製'}
+  catch(_){$('.plain').open=true;t.focus();t.select();b.textContent='請按住內容選取後複製'}
+  setTimeout(()=>{b.textContent='複製內容'},2200);
+});
+function reset(){
+  lastOrder=null;lastSnap=null;lastState='';
+  [...sel].forEach(id=>{sel.delete(id);paint(id,false)});
+  ['#f-date','#f-people','#f-name','#f-phone','#f-purpose','#f-stay','#f-budget','#f-needs','#f-website'].forEach(s=>$(s).value='');
+  $('#f-ten').checked=false;pick.meal='';pick.trans='';$('#f-chan').value='';$('#f-trans-other').value='';$('#f-trans-other').hidden=true;
+  document.querySelectorAll('.opt').forEach(o=>o.setAttribute('aria-pressed','false'));
+  showErr('');update();show('form');
+}
+update();
+</script>
+</body>
+</html>
